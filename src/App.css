@@ -764,11 +764,21 @@
   line-height: 1.4;
 }
 
+.intro-stage {
+  position: relative;
+  margin: 0 -20px;
+  min-height: 52dvh;
+  background: linear-gradient(to bottom, #dfe6ea 0 80%, #cfd7d2 80%);
+  overflow: hidden;
+}
+
 .intro-scene {
-  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  max-width: 480px;
-  height: auto;
+  height: 80%;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
