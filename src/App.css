@@ -768,7 +768,7 @@
   position: relative;
   margin: 0 -20px;
   min-height: 52dvh;
-  background: linear-gradient(to bottom, #dfe6ea 0 80%, #cfd7d2 80%);
+  background: linear-gradient(to bottom, #d7e1e8, #e6ecef);
   overflow: hidden;
 }
 
@@ -778,7 +778,8 @@
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 80%;
+  height: 100%;
+  overflow: visible;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
