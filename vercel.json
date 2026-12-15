@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/models/:path*",
+      "missing": [{ "type": "host", "value": "lightmask-models.vercel.app" }],
+      "destination": "https://lightmask-models.vercel.app/models/:path*"
+    },
+    {
+      "source": "/mediapipe/:path*",
+      "missing": [{ "type": "host", "value": "lightmask-models.vercel.app" }],
+      "destination": "https://lightmask-models.vercel.app/mediapipe/:path*"
+    },
+    {
+      "source": "/ort/:path*",
+      "missing": [{ "type": "host", "value": "lightmask-models.vercel.app" }],
+      "destination": "https://lightmask-models.vercel.app/ort/:path*"
+    }
+  ]
+}

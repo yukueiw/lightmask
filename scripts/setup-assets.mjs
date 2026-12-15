@@ -3,6 +3,14 @@
 // All models are Google MediaPipe models under Apache-2.0.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 
+// On Vercel the app project ships without these files: vercel.json rewrites /models,
+// /mediapipe and /ort to the lightmask-models project, so each app deployment stays small.
+// That project sets MODELS_ONLY=1 and runs this script to publish them.
+if (process.env.VERCEL && !process.env.MODELS_ONLY) {
+  console.log('[assets] skipped on Vercel: served by the lightmask-models project')
+  process.exit(0)
+}
+
 const WASM_SRC = 'node_modules/@mediapipe/tasks-vision/wasm'
 // ONNX Runtime Web (MIT), for SlimSAM. Served from here, never from its CDN.
 const ORT_WASM = 'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'
