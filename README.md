@@ -58,6 +58,16 @@ companies' servers. Libraries, models and their licenses: [THIRD_PARTY_NOTICES.m
 `npm run dev` and `npm run build` first run `scripts/setup-assets.mjs`, which copies the
 MediaPipe and ONNX Runtime files and downloads the models into `public/` (all git-ignored).
 
+**Deployment.** Two Vercel projects build from this repo, so each app deployment stays
+small (about 2 MB instead of about 140 MB of models):
+
+- `flash-mosaic`: the app. On Vercel the script above skips the models, and `vercel.json`
+  rewrites `/models`, `/mediapipe` and `/ort` to the models project. Visitors still load
+  everything from the app's own address.
+- `lightmask-models`: build command `node scripts/setup-assets.mjs`, output `public`,
+  environment variable `MODELS_ONLY=1`. Its Ignored Build Step only rebuilds when
+  `scripts/setup-assets.mjs` changes.
+
 ## Add a filter
 
 Add one file to `src/filters/presets/`. It is picked up automatically. See
