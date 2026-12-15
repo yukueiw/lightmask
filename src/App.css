@@ -751,66 +751,61 @@
   white-space: nowrap;
 }
 
-/* ---------- First-visit intro ---------- */
+/* ---------- Empty photo stage: demo scene ---------- */
 
-.intro {
-  padding: 20px 0 24px;
-  border-bottom: 1px solid var(--line);
-}
-
-.intro-title {
-  margin: 0 0 16px;
-  font-size: 20px;
-  line-height: 1.4;
-}
-
-.intro-stage {
+.stage > .drop:has(.scene) {
+  align-self: stretch;
+  justify-self: stretch;
   position: relative;
-  margin: 0 -20px;
-  min-height: 52dvh;
+  padding: 0;
+  cursor: default;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
   background: linear-gradient(to bottom, #d7e1e8, #e6ecef);
   overflow: hidden;
-}
-
-.intro-scene {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-.intro-person {
+.scene-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.scene-person {
   cursor: pointer;
 }
 
-.intro-person path,
-.intro-person circle {
+.scene-person path,
+.scene-person circle,
+.scene-person rect {
   transition: fill 0.35s ease;
 }
 
-.intro-person.off {
-  animation: intro-pop 0.35s ease;
+.scene-person.off {
+  animation: scene-pop 0.35s ease;
 }
 
-@keyframes intro-pop {
+@keyframes scene-pop {
   50% {
     transform: scale(1.06);
   }
 }
 
-.intro-ping {
+.scene-ping {
   pointer-events: none;
   transform-box: fill-box;
   transform-origin: center;
-  animation: intro-ping 1.6s ease-out infinite;
+  animation: scene-ping 1.6s ease-out infinite;
 }
 
-@keyframes intro-ping {
+@keyframes scene-ping {
   0% {
     opacity: 0.7;
     transform: scale(0.6);
@@ -822,38 +817,57 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-ping,
-  .intro-person.off {
+  .scene-ping,
+  .scene-person.off {
     animation: none;
   }
 }
 
-.intro-caption {
-  margin: 10px 0 4px;
+/* Sits in the sky; only its controls take taps, so the people below stay tappable. */
+.scene-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.scene-overlay > * {
+  pointer-events: auto;
+}
+
+.scene-caption {
+  margin: 0;
   font-size: 15px;
   font-weight: 700;
-  min-height: 2.9em;
+  pointer-events: none;
 }
 
-.intro-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
+.scene-overlay label.big {
+  cursor: pointer;
 }
 
-.intro .big {
-  border: none;
+/* ---------- Feature panel (footer link) ---------- */
+
+.features {
+  padding: 16px 0 20px;
+  border-bottom: 1px solid var(--line);
 }
 
-.intro .big.ghost {
-  background: none;
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+.features-title {
+  margin: 0 0 10px;
+  font-size: 18px;
+  line-height: 1.4;
 }
 
-@media (max-width: 480px) {
-  .intro-title {
-    font-size: 18px;
-  }
+.features ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  line-height: 1.7;
 }

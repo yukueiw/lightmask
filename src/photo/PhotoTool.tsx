@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlashRenderer, type FaceBox } from '../engine/renderer'
+import { SAMPLE_PHOTO, StageScene, useSampleAvailable } from '../Intro'
 import { detectFaces, overlapRatio, type DetectedFace } from '../face/detector'
 import { detectPeople } from '../face/people'
 import { findPersonAt, outlineLog, outlinePerson, type Outline } from '../face/segment'
@@ -123,7 +124,7 @@ interface Batch {
   result?: BatchResult
 }
 
-export function PhotoTool({ sample }: { sample?: { file: File; n: number } } = {}) {
+export function PhotoTool() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rendererRef = useRef<FlashRenderer | null>(null)
   const fileNameRef = useRef('photo')
@@ -348,10 +349,15 @@ export function PhotoTool({ sample }: { sample?: { file: File; n: number } } = {
       setError('這個檔案打不開，請換一張 JPG 或 PNG 照片試試')
     }
   }, [getRenderer])
-  // The intro's 「用範例照片試試」 hands a sample photo in; open it like a picked file.
-  useEffect(() => {
-    if (sample) openFile(sample.file)
-  }, [sample, openFile])
+  const sampleReady = useSampleAvailable()
+  const openSample = async () => {
+    try {
+      const blob = await (await fetch(SAMPLE_PHOTO)).blob()
+      openFile(new File([blob], 'sample.jpg', { type: blob.type }))
+    } catch {
+      setError('範例照片載入失敗，請選一張自己的照片')
+    }
+  }
 
   const pickFilter = (id: string) => {
     const next = FILTERS.find((f) => f.id === id)!
@@ -761,7 +767,8 @@ export function PhotoTool({ sample }: { sample?: { file: File; n: number } } = {
           </button>
         )}
         {!hasImage && (
-          <label
+          // Empty stage = the introduction: a scene to tap, with the photo picker on top.
+          <div
             className="drop"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
@@ -770,12 +777,19 @@ export function PhotoTool({ sample }: { sample?: { file: File; n: number } } = {
               if (f) openFile(f)
             }}
           >
-            <span className="drop-main">
-              <span className="big">選一張照片</span>
-              <span className="muted">暗的、逆光的照片效果最明顯</span>
-            </span>
-            <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && openFile(e.target.files[0])} />
-          </label>
+            <StageScene>
+              <label className="big">
+                選一張照片
+                <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && openFile(e.target.files[0])} />
+              </label>
+              {sampleReady && (
+                <button className="link" onClick={openSample}>
+                  或用範例照片試試
+                </button>
+              )}
+              <span className="muted small">暗的、逆光的照片效果最明顯</span>
+            </StageScene>
+          </div>
         )}
         {comparing && <span className="badge">原圖</span>}
       </section>
