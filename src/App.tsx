@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { FeaturePanel } from './Intro'
 import { OfflineCard } from './OfflineCard'
 import { PrivacyPage } from './PrivacyPage'
 import { PhotoTool } from './photo/PhotoTool'
@@ -12,6 +13,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('photo')
   const [videoOpened, setVideoOpened] = useState(false)
   const [privacy, setPrivacy] = useState(false)
+  const [features, setFeatures] = useState(false)
 
   return (
     <main className="app">
@@ -19,6 +21,7 @@ export default function App() {
         <h1 className="wordmark">LIGHTMASK</h1>
         <span className="eyebrow">ON-DEVICE · 不上傳</span>
       </header>
+      {features && !privacy && <FeaturePanel onClose={() => setFeatures(false)} />}
       <nav className="tabs" role="tablist" hidden={privacy}>
         <button role="tab" aria-selected={tab === 'photo'} className={tab === 'photo' ? 'on' : ''} onClick={() => setTab('photo')}>
           照片
@@ -62,6 +65,17 @@ export default function App() {
           }}
         >
           隱私說明
+        </button>
+        <button
+          className="link colophon-link"
+          onClick={() => {
+            setPrivacy(false)
+            setFeatures(true)
+            setTab('photo')
+            window.scrollTo({ top: 0 })
+          }}
+        >
+          功能介紹
         </button>
         <OfflineCard />
       </footer>

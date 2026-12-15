@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlashRenderer, type FaceBox } from '../engine/renderer'
+import { SAMPLE_PHOTO, sceneCaption, StageScene, useSampleAvailable } from '../Intro'
 import { detectFaces, overlapRatio, type DetectedFace } from '../face/detector'
 import { detectPeople } from '../face/people'
 import { findPersonAt, outlineLog, outlinePerson, type Outline } from '../face/segment'
@@ -348,6 +349,16 @@ export function PhotoTool() {
       setError('這個檔案打不開，請換一張 JPG 或 PNG 照片試試')
     }
   }, [getRenderer])
+  const sampleReady = useSampleAvailable()
+  const [demoHidden, setDemoHidden] = useState(0)
+  const openSample = async () => {
+    try {
+      const blob = await (await fetch(SAMPLE_PHOTO)).blob()
+      openFile(new File([blob], 'sample.jpg', { type: blob.type }))
+    } catch {
+      setError('範例照片載入失敗，請選一張自己的照片')
+    }
+  }
 
   const pickFilter = (id: string) => {
     const next = FILTERS.find((f) => f.id === id)!
@@ -756,9 +767,12 @@ export function PhotoTool() {
             {Math.round(zoom.s * 10) / 10}× · 還原
           </button>
         )}
+        {!hasImage && <StageScene kind="photo" onHiddenChange={setDemoHidden} />}
         {!hasImage && (
-          <label
-            className="drop"
+          // Same layout as the video tab's picker, so the button sits in the same place on both.
+          // Only the controls take taps; the scene's people behind stay tappable.
+          <div
+            className="drop over-scene"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault()
@@ -767,11 +781,21 @@ export function PhotoTool() {
             }}
           >
             <span className="drop-main">
-              <span className="big">選一張照片</span>
+              <span className="scene-caption" aria-live="polite">
+                {sceneCaption('photo', demoHidden)}
+              </span>
+              <label className="big">
+                選一張照片
+                <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && openFile(e.target.files[0])} />
+              </label>
               <span className="muted">暗的、逆光的照片效果最明顯</span>
+              {sampleReady && (
+                <button className="link small drop-extra" onClick={openSample}>
+                  或用範例照片試試
+                </button>
+              )}
             </span>
-            <input type="file" accept="image/*" hidden onChange={(e) => e.target.files?.[0] && openFile(e.target.files[0])} />
-          </label>
+          </div>
         )}
         {comparing && <span className="badge">原圖</span>}
       </section>

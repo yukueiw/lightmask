@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { baseName, deliverFiles } from '../lib/image'
 import { useDoneToast } from '../lib/useDoneToast'
+import { sceneCaption, StageScene } from '../Intro'
 import { SILHOUETTE_MAX_SECONDS, type VideoStyle } from './mosaic'
 import { ensureModels, MODEL_SETS, progressText, type Progress } from '../lib/models'
 import { canWriteToDisk } from './diskOutput'
@@ -22,6 +23,7 @@ const COVERAGE_LABEL: Record<VideoStyle, string> = { eyes: '只遮眼睛', face:
 export function VideoTool() {
   const [stage, setStage] = useState<Stage>({ name: 'idle' })
   const [error, setError] = useState('')
+  const [demoHidden, setDemoHidden] = useState(0)
   const [url, setUrl] = useState('')
   const [coverage, setCoverage] = useState<VideoStyle>('eyes')
   const [quality, setQuality] = useState<OutputQuality>('standard')
@@ -272,25 +274,34 @@ export function VideoTool() {
             </button>
           </div>
         ) : (
-          <label className="drop">
-            <span className="drop-main">
-              <span className="big">選一支影片</span>
-              <span className="muted">偵測影片裡的人，選好要讓誰隱身，再輸出</span>
-              <span className="muted small drop-extra">
-                標準畫質最長 {formatTime(maxSecondsFor('standard', disk))}，高畫質（4K）最長 {formatTime(maxSecondsFor('high', disk))}
+          <>
+            <StageScene kind="video" onHiddenChange={setDemoHidden} />
+            {/* Same layout as before, so the button stays level with the photo tab's. */}
+            <div className="drop over-scene">
+              <span className="drop-main">
+                <span className="scene-caption" aria-live="polite">
+                  {sceneCaption('video', demoHidden)}
+                </span>
+                <label className="big">
+                  選一支影片
+                  <input
+                    type="file"
+                    accept="video/*"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) start(f)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                <span className="muted">偵測影片裡的人，選好要讓誰隱身，再輸出</span>
+                <span className="muted small drop-extra">
+                  標準畫質最長 {formatTime(maxSecondsFor('standard', disk))}，高畫質（4K）最長 {formatTime(maxSecondsFor('high', disk))}
+                </span>
               </span>
-            </span>
-            <input
-              type="file"
-              accept="video/*"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) start(f)
-                e.target.value = ''
-              }}
-            />
-          </label>
+            </div>
+          </>
         )}
       </section>
 
