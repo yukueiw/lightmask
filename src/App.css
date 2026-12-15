@@ -776,7 +776,7 @@
   right: 0;
   bottom: 0;
   width: 100%;
-  height: 38%;
+  height: 33%;
   overflow: visible;
 }
 
@@ -818,9 +818,54 @@
   }
 }
 
+/* Video scene: one passer-by walks across on a loop, with a playback bar to say "video".
+   The walker is drawn at x = 150; the animation moves it from far left to off the right. */
+.scene-walker {
+  animation: scene-walk 14s linear infinite;
+}
+
+@keyframes scene-walk {
+  from {
+    transform: translateX(-220px);
+  }
+  to {
+    transform: translateX(130px);
+  }
+}
+
+.scene-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(17, 17, 17, 0.12);
+}
+
+.scene-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  animation: scene-progress 14s linear infinite;
+}
+
+@keyframes scene-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scene-ping,
-  .scene-person.off {
+  .scene-person.off,
+  .scene-walker,
+  .scene-progress::after {
     animation: none;
   }
 }

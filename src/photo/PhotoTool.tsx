@@ -767,7 +767,7 @@ export function PhotoTool() {
             {Math.round(zoom.s * 10) / 10}× · 還原
           </button>
         )}
-        {!hasImage && <StageScene onHiddenChange={setDemoHidden} />}
+        {!hasImage && <StageScene kind="photo" onHiddenChange={setDemoHidden} />}
         {!hasImage && (
           // Same layout as the video tab's picker, so the button sits in the same place on both.
           // Only the controls take taps; the scene's people behind stay tappable.
@@ -782,7 +782,7 @@ export function PhotoTool() {
           >
             <span className="drop-main">
               <span className="scene-caption" aria-live="polite">
-                {sceneCaption(demoHidden)}
+                {sceneCaption('photo', demoHidden)}
               </span>
               <label className="big">
                 選一張照片
