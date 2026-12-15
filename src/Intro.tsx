@@ -46,7 +46,7 @@ type Person = { x: number; base: number; size: number; skin: string; body: strin
 const PEOPLE: Person[] = [
   { x: 116, base: 132, size: 0.42, skin: '#a39184', body: '#55606a', legs: true, color: 0 },
   { x: 156, base: 134, size: 0.45, skin: '#9c8a7d', body: '#6a5f58', legs: true, color: 1 },
-  { x: 62, base: 150, size: 1.2, skin: '#c9b29e', body: '#7a6f66', color: 3 },
+  { x: 62, base: 150, size: 1.2, skin: '#c9b29e', body: '#7a6f66', color: 5 },
 ]
 // The passer-by the hint points at.
 const HINT = 1
@@ -158,7 +158,7 @@ export function Intro({ onClose, onSample }: { onClose: () => void; onSample: ()
       <h2 className="intro-title">發文前修圖、遮路人，照片不離開你的裝置</h2>
       <Scene hidden={hidden} onTap={tap} />
       <p className="intro-caption" aria-live="polite">
-        {hidden.size === 0 ? '點一下不想入鏡的人 👆' : '這就是「隱身」。你的照片也能這樣處理，再點一次可以恢復。'}
+        {hidden.size === 0 ? '點一下不想入鏡的人 👆' : '這就是「隱身」，再點一次可以恢復。'}
       </p>
       <p className="muted small">
         還能一鍵補光（底片、直閃、夜拍救援），或自動幫臉打馬賽克。全部在瀏覽器裡完成，不上傳、不用註冊。
