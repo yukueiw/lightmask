@@ -1,9 +1,9 @@
 // The empty photo stage doubles as the introduction: a drawn scene where tapping a person
-// turns them into a colour block, with the photo picker on top. The scene is a drawing so
+// turns them into a colour block, behind the usual photo picker. The scene is a drawing so
 // the repo never holds photos of real people. FeaturePanel is the longer text version,
 // opened from the footer.
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { CITY_HALL } from './cityHall'
 // Same pastels as the real silhouette tool, so the demo looks like the result.
 import { PASTELS } from './photo/masks'
@@ -29,10 +29,12 @@ export function useSampleAvailable() {
 // legs: whole figure visible (feet on the ground); otherwise the frame cuts it at the chest.
 type Person = { x: number; base: number; size: number; skin: string; body: string; legs?: boolean; color: number }
 // Drawn back to front: two people further away (smaller, muted), one close up.
+// Coordinates are in the people layer's viewBox (y 70–150), which sits in the bottom of the
+// stage, below the photo picker.
 const PEOPLE: Person[] = [
   { x: 116, base: 132, size: 0.42, skin: '#a39184', body: '#55606a', legs: true, color: 0 },
   { x: 156, base: 134, size: 0.45, skin: '#9c8a7d', body: '#6a5f58', legs: true, color: 1 },
-  { x: 62, base: 150, size: 1.2, skin: '#c9b29e', body: '#7a6f66', color: 5 },
+  { x: 70, base: 150, size: 0.7, skin: '#c9b29e', body: '#7a6f66', color: 5 },
 ]
 // The passer-by the hint points at.
 const HINT = 1
@@ -48,8 +50,14 @@ function Skyline() {
   )
 }
 
-export function StageScene({ children }: { children?: ReactNode }) {
+// Caption for the scene, shown by the photo picker so the picker keeps its usual spot.
+export function sceneCaption(hiddenCount: number) {
+  return hiddenCount === 0 ? '點一下不想入鏡的人 👆' : '這就是「隱身」，再點一次可以恢復'
+}
+
+export function StageScene({ onHiddenChange }: { onHiddenChange?: (count: number) => void }) {
   const [hidden, setHidden] = useState<Set<number>>(new Set())
+  useEffect(() => onHiddenChange?.(hidden.size), [hidden, onHiddenChange])
   const tap = (i: number) =>
     setHidden((h) => {
       const next = new Set(h)
@@ -69,6 +77,10 @@ export function StageScene({ children }: { children?: ReactNode }) {
       >
         <Skyline />
         <rect x="-400" y="108" width="1040" height="60" fill="#cfd7d2" />
+      </svg>
+      {/* People get their own layer in the bottom of the stage, so they never sit under the
+          photo picker; the skyline layer above still fills the whole stage. */}
+      <svg viewBox="0 70 240 80" preserveAspectRatio="xMidYMax meet" className="scene-people" overflow="visible">
         {PEOPLE.map((p, i) => {
           const off = hidden.has(i)
           const color = PASTELS[p.color]
@@ -113,12 +125,6 @@ export function StageScene({ children }: { children?: ReactNode }) {
           />
         )}
       </svg>
-      <div className="scene-overlay">
-        <p className="scene-caption" aria-live="polite">
-          {hidden.size === 0 ? '點一下不想入鏡的人 👆' : '這就是「隱身」，再點一次可以恢復'}
-        </p>
-        {children}
-      </div>
     </div>
   )
 }
