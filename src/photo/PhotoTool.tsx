@@ -12,7 +12,8 @@ import { BATCH_LIMIT, runBatch, type BatchResult } from '../lib/batch'
 import { readCaptureDate, withCaptureDate, type CaptureDate } from '../lib/exif'
 import { baseName, deliverFiles, loadBitmap, MAX_EDGE } from '../lib/image'
 import { useDoneToast } from '../lib/useDoneToast'
-import { drawPixelScene, makeSprite } from './pixelTwin'
+import { drawChibi, outfitColors, readOutfit } from './chibi'
+import { drawPixelScene } from './pixelTwin'
 import { applyMask, buildTargets, drawSilhouette, mainSubject, maskCovers, MASK_STYLES, outlineAt, PASTELS, targetAt, type MaskStyle, type MaskTarget } from './masks'
 
 /**
@@ -168,14 +169,16 @@ export function PhotoTool() {
   const [twinOn, setTwinOn] = useState(false)
   const [creaturesOn, setCreaturesOn] = useState(false)
   const [creatureSeed, setCreatureSeed] = useState(1)
-  const [ownTwinOutline, setTwinOutline] = useState<Outline | null>(null)
   // The untouched photo again, as state, so the twin redraws when a new photo opens.
   const [sourceCanvas, setSourceCanvas] = useState<HTMLCanvasElement | null>(null)
   const subjectId = useMemo(() => mainSubject(targets), [targets])
   const subject = targets.find((t) => t.id === subjectId) ?? null
-  // The silhouette tool's outline of the subject when it has one, else our own.
-  const twinOutline = (subject && outlines.get(subject.id)) || ownTwinOutline
-  const sprite = useMemo(() => (twinOutline && sourceCanvas ? makeSprite(sourceCanvas, twinOutline) : null), [twinOutline, sourceCanvas])
+  // A Q-style character dressed in the subject's outfit colours (no model needed).
+  const sprite = useMemo(() => {
+    if (!twinOn || !sourceCanvas || !subject) return null
+    const outfit = readOutfit(sourceCanvas, subject.body, subject.guessed ? null : subject.face)
+    return { image: drawChibi(outfit), ...outfitColors(outfit) }
+  }, [twinOn, sourceCanvas, subject])
   const twinning = twinOn && !!sprite && !!subject
   const overlay = masking || twinning
   // Silhouettes take a few seconds a person, so the user chooses first:
@@ -199,7 +202,7 @@ export function PhotoTool() {
     }
   }, [samReady])
   useEffect(() => {
-    if (!((maskStyle === 'silhouette' && silMode !== 'ask') || twinOn) || samReady) return
+    if (maskStyle !== 'silhouette' || silMode === 'ask' || samReady) return
     let live = true
     ensureModels(MODEL_SETS.photoSilhouette, (p) => {
       if (!live) return
@@ -211,7 +214,7 @@ export function PhotoTool() {
     return () => {
       live = false
     }
-  }, [maskStyle, silMode, samReady, twinOn])
+  }, [maskStyle, silMode, samReady])
   // The how-to line shows until dismissed once (remembered on this device if storage works).
   const [showHowTo, setShowHowTo] = useState(() => {
     try {
@@ -313,22 +316,6 @@ export function PhotoTool() {
     }
   }, [maskStyle, targets, silMode, samReady])
 
-  // The twin needs the subject's outline: reuse the silhouette one if it is
-  // there, else work it out once.
-  useEffect(() => {
-    const source = sourceRef.current
-    if (!twinOn || !samReady || !source || !subject || twinOutline) return
-    let cancelled = false
-    const faceOf = (o: MaskTarget) => (o.guessed ? null : o.face)
-    const others = targets.filter((o) => o.id !== subject.id).map((o) => ({ body: o.body, face: faceOf(o), taps: o.taps }))
-    void outlinePerson(source, source.width, source.height, subject.body, faceOf(subject), others, subject.taps ?? [], null).then((o) => {
-      if (!cancelled) setTwinOutline(o)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [twinOn, samReady, subject, targets, twinOutline])
-
   const openFile = useCallback(async (file: File) => {
     setError('')
     const renderer = getRenderer()
@@ -344,7 +331,6 @@ export function PhotoTool() {
       setTargets([])
       setKept(new Set())
       setOutlines(new Map())
-      setTwinOutline(null)
       setSilMode('ask')
       setZoom({ s: 1, tx: 0, ty: 0 })
       historyRef.current = []
@@ -1010,17 +996,9 @@ export function PhotoTool() {
                 ? '正在找人…'
                 : !subject
                   ? '未偵測到人'
-                  : !samReady
-                    ? samError
-                      ? '模型下載失敗，請確認網路後再試一次'
-                      : `下載模型 ${samProgress ? progressText(samProgress) : '準備中'} · 只有第一次需要`
-                    : !twinOutline
-                      ? '正在描出主角…'
-                      : !sprite
-                        ? '主角太小，做不出分身'
-                        : creaturesOn
-                          ? '小怪獸的顏色來自主角的穿搭'
-                          : '分身站在主角旁邊比較空的那一側'}
+                  : creaturesOn
+                    ? '分身和小怪獸的顏色都來自主角的穿搭'
+                    : '分身的帽子、外套、褲子和鞋子顏色來自主角的穿搭'}
             </p>
           )}
 
@@ -1034,7 +1012,7 @@ export function PhotoTool() {
             </pre>
           )}
 
-          <button className="save" onClick={save} disabled={saving || !!batch || (maskStyle === 'silhouette' && outlining) || (twinOn && !!subject && !twinOutline && !samError)}>
+          <button className="save" onClick={save} disabled={saving || !!batch || (maskStyle === 'silhouette' && outlining)}>
             {saving ? '處理中…' : '儲存照片'}
           </button>
 
