@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlashRenderer, type FaceBox } from '../engine/renderer'
 import { SAMPLE_PHOTO, sceneCaption, StageScene, useSampleAvailable } from '../Intro'
 import { detectFaces, overlapRatio, type DetectedFace } from '../face/detector'
@@ -12,6 +12,8 @@ import { BATCH_LIMIT, runBatch, type BatchResult } from '../lib/batch'
 import { readCaptureDate, withCaptureDate, type CaptureDate } from '../lib/exif'
 import { baseName, deliverFiles, loadBitmap, MAX_EDGE } from '../lib/image'
 import { useDoneToast } from '../lib/useDoneToast'
+import { drawChibi, outfitColors, readOutfit } from './chibi'
+import { drawPixelScene } from './pixelTwin'
 import { applyMask, buildTargets, drawSilhouette, mainSubject, maskCovers, MASK_STYLES, outlineAt, PASTELS, targetAt, type MaskStyle, type MaskTarget } from './masks'
 
 /**
@@ -163,6 +165,22 @@ export function PhotoTool() {
   const lassoRef = useRef<{ x: number; y: number }[] | null>(null)
   const [addMiss, setAddMiss] = useState(false)
   const masking = maskStyle !== 'none' && targets.length > 0
+  // 像素分身: a pixel copy of the main subject beside them; creatures are optional.
+  const [twinOn, setTwinOn] = useState(false)
+  const [creaturesOn, setCreaturesOn] = useState(false)
+  const [creatureSeed, setCreatureSeed] = useState(1)
+  // The untouched photo again, as state, so the twin redraws when a new photo opens.
+  const [sourceCanvas, setSourceCanvas] = useState<HTMLCanvasElement | null>(null)
+  const subjectId = useMemo(() => mainSubject(targets), [targets])
+  const subject = targets.find((t) => t.id === subjectId) ?? null
+  // A Q-style character dressed in the subject's outfit colours (no model needed).
+  const sprite = useMemo(() => {
+    if (!twinOn || !sourceCanvas || !subject) return null
+    const outfit = readOutfit(sourceCanvas, subject.body, subject.guessed ? null : subject.face)
+    return { image: drawChibi(outfit), ...outfitColors(outfit) }
+  }, [twinOn, sourceCanvas, subject])
+  const twinning = twinOn && !!sprite && !!subject
+  const overlay = masking || twinning
   // Silhouettes take a few seconds a person, so the user chooses first:
   // outline everyone found ('auto'), or only whom they circle or tap ('manual').
   const [silMode, setSilMode] = useState<'ask' | 'auto' | 'manual'>('ask')
@@ -242,7 +260,7 @@ export function PhotoTool() {
     renderer.render(resolveParams(filter), comparing ? 0 : strength / 100)
     // MASK goes on a second canvas over the filtered photo, the one that is saved.
     const out = maskCanvasRef.current
-    if (out && masking && !comparing) {
+    if (out && overlay && !comparing) {
       // Resizing a canvas reallocates it (tens of MB for a phone photo); only when the size changes.
       if (out.width !== renderer.canvas.width || out.height !== renderer.canvas.height) {
         out.width = renderer.canvas.width
@@ -251,7 +269,8 @@ export function PhotoTool() {
       const ctx = out.getContext('2d')!
       ctx.clearRect(0, 0, out.width, out.height)
       ctx.drawImage(renderer.canvas, 0, 0)
-      applyMask(ctx, maskStyle, targets, kept, outlines)
+      if (masking) applyMask(ctx, maskStyle, targets, kept, outlines)
+      if (twinning && sprite && subject) drawPixelScene(ctx, sprite, subject.body, creaturesOn, creatureSeed)
       // Preview only (saving redraws without this): a light veil over people
       // kept, so a tap that keeps someone visibly does something.
       if (maskStyle === 'silhouette') {
@@ -261,7 +280,7 @@ export function PhotoTool() {
         }
       }
     }
-  }, [hasImage, filter, strength, comparing, faces, masking, maskStyle, targets, kept, outlines])
+  }, [hasImage, filter, strength, comparing, faces, masking, overlay, maskStyle, targets, kept, outlines, twinning, sprite, subject, creaturesOn, creatureSeed])
 
   // Outlines are only needed for the silhouette style; work them out once per
   // photo, one person at a time, showing each as it is done. A ref holds the
@@ -324,6 +343,7 @@ export function PhotoTool() {
       source.height = bitmap.height
       source.getContext('2d')!.drawImage(bitmap, 0, 0)
       sourceRef.current = source
+      setSourceCanvas(source)
       setPhotoSize({ w: source.width, h: source.height })
 
       const found = await detectFaces(bitmap, bitmap.width, bitmap.height)
@@ -374,16 +394,17 @@ export function PhotoTool() {
       renderer.render(resolveParams(filter), strength / 100)
       const out = maskCanvasRef.current
       let raw: Blob
-      if (masking && out) {
+      if (overlay && out) {
         const ctx = out.getContext('2d')!
         ctx.drawImage(renderer.canvas, 0, 0)
-        applyMask(ctx, maskStyle, targets, kept, outlines)
+        if (masking) applyMask(ctx, maskStyle, targets, kept, outlines)
+        if (twinning && sprite && subject) drawPixelScene(ctx, sprite, subject.body, creaturesOn, creatureSeed)
         raw = await new Promise<Blob>((ok, fail) => out.toBlob((b) => (b ? ok(b) : fail(new Error('匯出失敗'))), 'image/jpeg', 0.95))
       } else {
         raw = await renderer.toBlob()
       }
       const blob = await withCaptureDate(raw, captureRef.current)
-      const name = `${fileNameRef.current}_${filter.id}${masking ? `_${maskStyle}` : ''}.jpg`
+      const name = `${fileNameRef.current}_${filter.id}${masking ? `_${maskStyle}` : ''}${twinning ? '_twin' : ''}.jpg`
       showDone(await deliverFiles([new File([blob], name, { type: 'image/jpeg' })]))
     } finally {
       setSaving(false)
@@ -730,7 +751,7 @@ export function PhotoTool() {
             onPointerCancel={pressEnd}
             onContextMenu={(e) => e.preventDefault()}
           />
-          <canvas ref={maskCanvasRef} className={masking && !comparing && !editing ? 'photo mask-layer' : 'photo mask-layer hidden'} aria-hidden="true" />
+          <canvas ref={maskCanvasRef} className={overlay && !comparing && !editing ? 'photo mask-layer' : 'photo mask-layer hidden'} aria-hidden="true" />
           {DEBUG && maskStyle !== 'none' && (
             // ?debug=1: each person's box (red, numbered) and seen face (green),
             // drawn as thin lines that stay thin when zoomed in.
@@ -944,6 +965,40 @@ export function PhotoTool() {
                       : maskStyle === 'silhouette'
                         ? `${[...outlines.keys()].filter((id) => !kept.has(id)).length} 個隱身 · ${[...outlines.keys()].filter((id) => kept.has(id)).length} 個保留${addMiss ? ' · 剛剛點的地方沒找到人' : ''}`
                         : `${targets.length} 個人：${targets.length - kept.size} 個隱身、${kept.size} 個保留 · 點照片上的人切換`}
+            </p>
+          )}
+
+          <div className="section-head">
+            <span className="eyebrow">PIXEL · 像素分身</span>
+            <span className="muted small">主角旁邊多一個像素版的自己</span>
+          </div>
+          <div className="filters" role="group" aria-label="像素分身">
+            <button className={twinOn ? 'chip' : 'chip on'} aria-pressed={!twinOn} onClick={() => setTwinOn(false)}>
+              關
+            </button>
+            <button className={twinOn ? 'chip on' : 'chip'} aria-pressed={twinOn} onClick={() => setTwinOn(true)}>
+              像素分身
+            </button>
+            {twinOn && (
+              <button className={creaturesOn ? 'chip on' : 'chip'} aria-pressed={creaturesOn} onClick={() => setCreaturesOn(!creaturesOn)}>
+                加上小怪獸
+              </button>
+            )}
+            {twinOn && creaturesOn && twinning && (
+              <button className="chip" onClick={() => setCreatureSeed(creatureSeed + 1)}>
+                換一組
+              </button>
+            )}
+          </div>
+          {twinOn && hasImage && (
+            <p className="small mask-status">
+              {detection === 'detecting'
+                ? '正在找人…'
+                : !subject
+                  ? '未偵測到人'
+                  : creaturesOn
+                    ? '分身和小怪獸的顏色都來自主角的穿搭'
+                    : '分身的帽子、外套、褲子和鞋子顏色來自主角的穿搭'}
             </p>
           )}
 
