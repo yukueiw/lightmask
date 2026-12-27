@@ -26,6 +26,11 @@ export interface EffectParams {
   vignette: number
   /** Film grain. 0..1 */
   grain: number
+  /** Push midtones and shadows down while highlights keep their shine (the
+   *  "黑黑亮亮" look). Faces are darkened less. 0..1 */
+  darken: number
+  /** Local contrast: texture and sheen stand out, like leather or wet ground. 0..1 */
+  clarity: number
 }
 
 export const NEUTRAL: EffectParams = {
@@ -41,6 +46,8 @@ export const NEUTRAL: EffectParams = {
   bgDarken: 0,
   vignette: 0,
   grain: 0,
+  darken: 0,
+  clarity: 0,
 }
 
 export const EFFECT_KEYS = Object.keys(NEUTRAL) as (keyof EffectParams)[]
