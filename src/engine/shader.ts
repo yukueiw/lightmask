@@ -33,6 +33,8 @@ uniform float uSaturation;
 uniform float uBgDarken;
 uniform float uVignette;
 uniform float uGrain;
+uniform float uDarken;
+uniform float uClarity;
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
@@ -95,6 +97,25 @@ vec3 glowAt(vec2 uv) {
   return sum / 12.0;
 }
 
+// Brightness of the surroundings, for local contrast.
+float blurLuma(vec2 uv) {
+  float r = max(1.5, min(uSize.x, uSize.y) * 0.004);
+  vec2 px = r / uSize;
+  float sum = 0.0;
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 0.5236 + 0.26;
+    for (int k = 1; k <= 3; k++) {
+      sum += luma(texture2D(uImage, uv + vec2(cos(a), sin(a)) * px * float(k)).rgb);
+    }
+  }
+  return sum / 36.0;
+}
+
+// Scale a colour to a new brightness, keeping its hue and saturation.
+vec3 toLuma(vec3 c, float from, float to) {
+  return c * (to / max(from, 0.001));
+}
+
 // Screen-style brighten: lifts darks a lot, highlights barely, so faces do not blow out.
 vec3 brighten(vec3 c, float amount) {
   return 1.0 - pow(1.0 - clamp(c, 0.0, 1.0), vec3(1.0 + amount));
@@ -114,6 +135,19 @@ void main() {
 
   if (uSkinSmooth > 0.0 && hasFaces && face > 0.01) {
     c = mix(c, smoothSkin(uv, c), face * uSkinSmooth);
+  }
+
+  if (uClarity > 0.0) {
+    float l = luma(c);
+    c = toLuma(c, l, clamp(l + uClarity * (l - blurLuma(uv)), 0.0, 1.0));
+  }
+  // Darken: about a fifth of the brightness in the darks and mids, rising back
+  // to full near white, so shine and white details stay. Faces keep more.
+  if (uDarken > 0.0) {
+    float d = uDarken * (1.0 - 0.6 * face);
+    float k = 1.0 - 0.8 * d;
+    float l = clamp(luma(c), 0.0, 1.0);
+    c = toLuma(c, l, l * (k + (1.0 - k) * pow(l, 2.5)));
   }
 
   c = brighten(c, uExposure * 1.5);
